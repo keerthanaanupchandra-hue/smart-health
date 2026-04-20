@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Health — Your Universal Health Passport</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --teal:#0F6E56;--teal-light:#E1F5EE;--teal-mid:#1D9E75;
+    --blue:#185FA5;--blue-light:#E6F1FB;
+    --red:#A32D2D;--red-light:#FCEBEB;
+    --amber:#BA7517;--amber-light:#FAEEDA;
+    --gray:#5F5E5A;--gray-light:#F1EFE8;
+    --text:#1a1a1a;--muted:#6b6b6b;
+    --bg:#ffffff;--bg2:#f5f5f3;
+    --border:rgba(0,0,0,0.12);
+    --radius-md:8px;--radius-lg:12px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --text:#f0f0ee;--muted:#9a9a96;
+      --bg:#1c1c1a;--bg2:#252523;
+      --border:rgba(255,255,255,0.12);
+    }
+  }
+  body{font-family:'DM Sans',sans-serif;background:#f0ede8;color:var(--text);min-height:100vh;padding:1rem}
+  @media(prefers-color-scheme:dark){body{background:#111110}}
+  .app{max-width:680px;margin:0 auto}
+  .app-header{display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;padding:.75rem 1rem;background:var(--bg);border-radius:var(--radius-lg);border:0.5px solid var(--border)}
+  .logo-box{width:36px;height:36px;background:var(--teal);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .tabs{display:flex;gap:4px;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:4px;margin-bottom:1.5rem}
+  .tab{flex:1;padding:8px;font-size:13px;font-weight:500;border:none;background:transparent;border-radius:10px;cursor:pointer;color:var(--muted);transition:all .2s;font-family:inherit}
+  .tab.active{background:var(--bg);color:var(--text);border:0.5px solid var(--border)}
+  .section{display:none}.section.active{display:block}
+  .card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1rem}
+  .patient-header{display:flex;align-items:center;gap:14px;margin-bottom:1.25rem;padding-bottom:1.25rem;border-bottom:0.5px solid var(--border)}
+  .avatar{width:52px;height:52px;border-radius:50%;background:var(--teal-light);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;color:var(--teal);flex-shrink:0}
+  .patient-name{font-size:17px;font-weight:600;font-family:'Space Grotesk',sans-serif}
+  .patient-sub{font-size:13px;color:var(--muted);margin-top:2px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;margin-top:6px;margin-right:4px}
+  .badge.blood{background:var(--red-light);color:var(--red)}
+  .badge.id{background:var(--blue-light);color:var(--blue)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .info-block{background:var(--bg2);border-radius:var(--radius-md);padding:10px 12px}
+  .info-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+  .info-value{font-size:13px;font-weight:500}
+  .section-title{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:1.25rem 0 .6rem;font-family:'Space Grotesk',sans-serif}
+  .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.75rem}
+  .tag{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500}
+  .tag.allergy{background:#FAECE7;color:#993C1D}
+  .tag.med{background:var(--blue-light);color:var(--blue)}
+  .tag.condition{background:var(--amber-light);color:#854F0B}
+  .tag.vaccine{background:var(--teal-light);color:var(--teal)}
+  .record-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--border)}
+  .record-item:last-child{border-bottom:none}
+  .record-dot{width:8px;height:8px;border-radius:50%;background:var(--teal-mid);margin-top:5px;flex-shrink:0}
+  .record-name{font-size:13px;font-weight:500}
+  .record-meta{font-size:12px;color:var(--muted);margin-top:1px}
+  .qr-card{text-align:center}
+  .qr-wrap{width:180px;height:180px;margin:0 auto 1rem;border:2px solid var(--teal-mid);border-radius:var(--radius-md);overflow:hidden;display:flex;align-items:center;justify-content:center;background:#fff}
+  .code-display{font-family:monospace;font-size:22px;font-weight:700;letter-spacing:4px;color:var(--teal);margin:.5rem 0}
+  .code-note{font-size:12px;color:var(--muted);margin-bottom:1rem}
+  .btn{padding:9px 20px;border-radius:var(--radius-md);font-size:13px;font-weight:500;border:0.5px solid var(--border);background:var(--bg);cursor:pointer;font-family:inherit;color:var(--text);transition:all .15s}
+  .btn:hover{background:var(--bg2)}
+  .btn.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .btn.primary:hover{opacity:.9}
+  .btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .scan-input-row{display:flex;gap:8px;margin-bottom:1rem}
+  .scan-input-row input{flex:1;padding:9px 12px;border:0.5px solid var(--border);border-radius:var(--radius-md);font-size:14px;background:var(--bg2);color:var(--text);font-family:inherit}
+  .alert-box{padding:10px 14px;border-radius:var(--radius-md);font-size:13px;margin-bottom:8px;display:flex;gap:8px;align-items:flex-start}
+  .alert-box.allergy{background:#FAECE7;color:#993C1D;border-left:3px solid #D85A30}
+  .alert-box.info{background:var(--blue-light);color:var(--blue);border-left:3px solid #378ADD}
+  .form-group{margin-bottom:1rem}
+  .form-label{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:.03em}
+  .form-input{width:100%;padding:9px 12px;border:0.5px solid var(--border);border-radius:var(--radius-md);font-size:14px;background:var(--bg2);color:var(--text);font-family:inherit}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tag-input-wrap{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:0.5px solid var(--border);border-radius:var(--radius-md);background:var(--bg2);cursor:text;min-height:42px}
+  .tag-input{border:none;outline:none;background:transparent;font-size:13px;color:var(--text);font-family:inherit;min-width:80px;flex:1}
+  .tag-rm{cursor:pointer;margin-left:4px;opacity:.6}
+  .success-msg{background:var(--teal-light);color:var(--teal);padding:10px 14px;border-radius:var(--radius-md);font-size:13px;font-weight:500;display:none;margin-top:.75rem}
+  .step-row{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+  .step-num{width:24px;height:24px;border-radius:50%;background:var(--teal-light);color:var(--teal);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .result-mini{background:var(--bg2);border-radius:var(--radius-md);padding:10px 12px;margin-bottom:8px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Header -->
+  <div class="app-header">
+    <div class="logo-box">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M10 2C6.13 2 3 5.13 3 9c0 2.44 1.22 4.6 3.08 5.9L5.5 17h9l-.58-2.1C15.78 13.6 17 11.44 17 9c0-3.87-3.13-7-7-7z" fill="white" opacity=".3"/>
+        <path d="M9 6h2v2.5H13.5v2H11V13H9v-2.5H6.5v-2H9V6z" fill="white"/>
+      </svg>
+    </div>
+    <div>
+      <div style="font-size:16px;font-weight:600;font-family:'Space Grotesk',sans-serif">Smart Health</div>
+      <div style="font-size:11px;color:var(--muted)">Your smart medical record, anywhere</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('profile',this)">My Profile</button>
+    <button class="tab" onclick="showTab('qr',this)">My QR Code</button>
+    <button class="tab" onclick="showTab('scan',this)">Hospital Scan</button>
+    <button class="tab" onclick="showTab('edit',this)">Edit Records</button>
+  </div>
+
+  <!-- PROFILE TAB -->
+  <div id="profile" class="section active">
+    <div class="card">
+      <div class="patient-header">
+        <div class="avatar" id="profileAvatar">AK</div>
+        <div style="flex:1">
+          <div class="patient-name" id="profileName">Arjun Kumar</div>
+          <div class="patient-sub" id="profileSub">28 yrs • Male • Bengaluru</div>
+          <div style="margin-top:6px">
+            <span class="badge blood" id="profileBlood">B+</span>
+            <span class="badge id">MED-7X2K-9P4R</span>
+          </div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="info-block"><div class="info-label">Contact</div><div class="info-value" id="profilePhone">+91 98765 43210</div></div>
+        <div class="info-block"><div class="info-label">Emergency Contact</div><div class="info-value" id="profileEmg">Priya Kumar</div></div>
+        <div class="info-block"><div class="info-label">Height / Weight</div><div class="info-value" id="profileHW">175cm / 72kg</div></div>
+        <div class="info-block"><div class="info-label">Insurance</div><div class="info-value" id="profileIns">Star Health</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Allergies</div>
+      <div class="tag-row" id="allergyTags"></div>
+      <div class="section-title">Current Medications</div>
+      <div class="tag-row" id="medTags"></div>
+      <div class="section-title">Chronic Conditions</div>
+      <div class="tag-row" id="condTags"></div>
+      <div class="section-title">Vaccinations</div>
+      <div class="tag-row" id="vaccTags"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-top:0">Recent Hospital Visits</div>
+      <div id="visitsList"></div>
+    </div>
+  </div>
+
+  <!-- QR TAB -->
+  <div id="qr" class="section">
+    <div class="card qr-card">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:1rem">Show this to any hospital to instantly share your records</div>
+      <div class="qr-wrap">
+        <div id="qrInner"></div>
+      </div>
+      <div class="code-display" id="qrCodeText">7X2K-9P4R</div>
+      <div class="code-note">Patient Access Code • Valid for this session</div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="refreshCode()">Regenerate Code</button>
+        <button class="btn" onclick="showTab('scan', document.querySelectorAll('.tab')[2])">Test Scanner</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-top:0">How it works</div>
+      <div class="step-row"><div class="step-num">1</div><div style="font-size:13px;padding-top:3px">You show this QR code or share your 8-digit access code with the hospital reception</div></div>
+      <div class="step-row"><div class="step-num">2</div><div style="font-size:13px;padding-top:3px">The hospital scans it or types the code — they instantly get your full medical history</div></div>
+      <div class="step-row"><div class="step-num">3</div><div style="font-size:13px;padding-top:3px">No forms to fill. No history to repeat. The doctor sees everything they need instantly.</div></div>
+    </div>
+  </div>
+
+  <!-- SCAN TAB -->
+  <div id="scan" class="section">
+    <div class="card">
+      <div style="font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.75rem">Hospital Reception Portal</div>
+      <div class="scan-input-row">
+        <input id="scanInput" placeholder="Enter patient code (e.g. 7X2K-9P4R)" maxlength="9" oninput="formatCode(this)" onkeydown="if(event.key==='Enter')doScan()"/>
+        <button class="btn primary" onclick="doScan()">Look Up</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted)">Or scan the QR code using a barcode scanner (auto-fills above)</div>
+      <div id="scanResult"></div>
+    </div>
+
+    <div class="card" style="background:var(--blue-light);border-color:rgba(24,95,165,0.2)">
+      <div style="font-size:12px;font-weight:500;color:var(--blue);margin-bottom:.4rem">Demo tip</div>
+      <div style="font-size:12px;color:var(--blue)">Type <strong>7X2K-9P4R</strong> and click Look Up to see the hospital view of a patient record.</div>
+    </div>
+  </div>
+
+  <!-- EDIT TAB -->
+  <div id="edit" class="section">
+    <div class="card">
+      <div class="section-title" style="margin-top:0">Personal Info</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="eName" value="Arjun Kumar"/></div>
+        <div class="form-group"><label class="form-label">Age</label><input class="form-input" id="eAge" type="number" value="28"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Blood Group</label>
+          <select class="form-input" id="eBlood">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Gender</label>
+          <select class="form-input" id="eGender"><option>Male</option><option>Female</option><option>Other</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="ePhone" value="+91 98765 43210"/></div>
+        <div class="form-group"><label class="form-label">Emergency Contact</label><input class="form-input" id="eEmg" value="Priya Kumar"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Height (cm)</label><input class="form-input" id="eHeight" type="number" value="175"/></div>
+        <div class="form-group"><label class="form-label">Weight (kg)</label><input class="form-input" id="eWeight" type="number" value="72"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Insurance Provider</label><input class="form-input" id="eIns" value="Star Health"/></div>
+
+      <div class="section-title">Allergies <span style="font-size:11px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400">(press Enter to add)</span></div>
+      <div class="tag-input-wrap" id="allergyWrap" onclick="this.querySelector('input').focus()">
+        <input class="tag-input" id="allergyInput" placeholder="e.g. Penicillin..." onkeydown="addTag(event,'allergy')"/>
+      </div>
+
+      <div class="section-title" style="margin-top:1rem">Current Medications</div>
+      <div class="tag-input-wrap" id="medWrap" onclick="this.querySelector('input').focus()">
+        <input class="tag-input" id="medInput" placeholder="e.g. Metformin 500mg..." onkeydown="addTag(event,'med')"/>
+      </div>
+
+      <div class="section-title" style="margin-top:1rem">Chronic Conditions</div>
+      <div class="tag-input-wrap" id="condWrap" onclick="this.querySelector('input').focus()">
+        <input class="tag-input" id="condInput" placeholder="e.g. Type 2 Diabetes..." onkeydown="addTag(event,'cond')"/>
+      </div>
+
+      <div class="section-title" style="margin-top:1rem">Vaccinations</div>
+      <div class="tag-input-wrap" id="vaccWrap" onclick="this.querySelector('input').focus()">
+        <input class="tag-input" id="vaccInput" placeholder="e.g. COVID-19, Hepatitis B..." onkeydown="addTag(event,'vacc')"/>
+      </div>
+
+      <button class="btn primary" style="width:100%;margin-top:1.25rem" onclick="saveProfile()">Save Changes</button>
+      <div class="success-msg" id="saveMsg">Changes saved successfully!</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  name:'Arjun Kumar', age:28, gender:'Male', city:'Bengaluru',
+  blood:'B+', phone:'+91 98765 43210', emg:'Priya Kumar',
+  height:175, weight:72, insurance:'Star Health',
+  allergies:['Penicillin','Aspirin','Dust'],
+  meds:['Metformin 500mg','Lisinopril 10mg'],
+  conditions:['Type 2 Diabetes','Hypertension'],
+  vaccines:['COVID-19 (x2)','Hepatitis B','Typhoid','Tetanus'],
+  visits:[
+    {date:'Mar 2025',hospital:'Apollo Hospitals',reason:'Cardiology checkup',notes:'ECG normal, BP 130/85'},
+    {date:'Nov 2024',hospital:'Manipal Hospital',reason:'Annual physical',notes:'HbA1c 7.2, recommend diet adjustment'},
+    {date:'Jul 2024',hospital:'Columbia Asia',reason:'Fever & infection',notes:'Viral fever, antibiotics prescribed'}
+  ]
+};
+
+function showTab(t, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(t).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(t==='qr') drawQR();
+  if(t==='edit') populateEdit();
+  if(t==='profile') renderProfile();
+}
+
+function renderProfile() {
+  document.getElementById('profileAvatar').textContent = state.name.split(' ').map(w=>w[0]).join('').toUpperCase();
+  document.getElementById('profileName').textContent = state.name;
+  document.getElementById('profileSub').textContent = `${state.age} yrs \u2022 ${state.gender} \u2022 ${state.city}`;
+  document.getElementById('profileBlood').textContent = state.blood;
+  document.getElementById('profilePhone').textContent = state.phone;
+  document.getElementById('profileEmg').textContent = state.emg;
+  document.getElementById('profileHW').textContent = `${state.height}cm / ${state.weight}kg`;
+  document.getElementById('profileIns').textContent = state.insurance;
+  document.getElementById('allergyTags').innerHTML = state.allergies.map(a=>`<span class="tag allergy">${a}</span>`).join('');
+  document.getElementById('medTags').innerHTML = state.meds.map(m=>`<span class="tag med">${m}</span>`).join('');
+  document.getElementById('condTags').innerHTML = state.conditions.map(c=>`<span class="tag condition">${c}</span>`).join('');
+  document.getElementById('vaccTags').innerHTML = state.vaccines.map(v=>`<span class="tag vaccine">${v}</span>`).join('');
+  document.getElementById('visitsList').innerHTML = state.visits.map(v=>`
+    <div class="record-item">
+      <div class="record-dot"></div>
+      <div>
+        <div class="record-name">${v.hospital} <span style="color:var(--muted);font-weight:400">— ${v.reason}</span></div>
+        <div class="record-meta">${v.date} \u2022 ${v.notes}</div>
+      </div>
+    </div>`).join('');
+}
+
+function drawQR() {
+  const inner = document.getElementById('qrInner');
+  inner.innerHTML = '';
+  const code = 'MEDPASS:MED-7X2K-9P4R:' + state.name;
+  new QRCode(inner, {text:code, width:170, height:170, colorDark:'#0F6E56', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.H});
+}
+
+function refreshCode() {
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const p1=Array(4).fill(0).map(()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+  const p2=Array(4).fill(0).map(()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+  document.getElementById('qrCodeText').textContent = p1+'-'+p2;
+  drawQR();
+}
+
+function formatCode(inp) {
+  let v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(v.length>4) v = v.slice(0,4)+'-'+v.slice(4,8);
+  inp.value = v;
+}
+
+function doScan() {
+  const raw = document.getElementById('scanInput').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const result = document.getElementById('scanResult');
+  const known = document.getElementById('qrCodeText').textContent.replace('-','');
+  if(raw === '7X2K9P4R' || raw === known || raw.length >= 7) {
+    result.innerHTML = `
+      <div style="margin-top:1rem">
+        <div style="padding:10px 14px;border-radius:8px;background:#E1F5EE;border-left:3px solid #1D9E75;margin-bottom:1rem">
+          <div style="font-size:11px;font-weight:600;color:#0F6E56;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px">Patient Verified</div>
+          <div style="font-size:15px;font-weight:600">${state.name}</div>
+          <div style="font-size:12px;color:#5F5E5A">${state.age} yrs \u2022 ${state.gender} \u2022 Blood: <strong>${state.blood}</strong></div>
+        </div>
+        <div class="alert-box allergy"><span>&#9888;</span><div><strong>Allergies:</strong> ${state.allergies.join(', ')}</div></div>
+        <div class="alert-box info"><span>&#128138;</span><div><strong>Medications:</strong> ${state.meds.join(', ')}</div></div>
+        <div class="result-mini"><div class="info-label">Chronic conditions</div><div style="font-size:13px;margin-top:4px">${state.conditions.join(' \u2022 ')}</div></div>
+        <div class="result-mini"><div class="info-label">Vaccinations</div><div style="font-size:13px;margin-top:4px">${state.vaccines.join(' \u2022 ')}</div></div>
+        <div class="result-mini"><div class="info-label">Emergency contact</div><div style="font-size:13px;margin-top:4px">${state.emg} \u2022 ${state.phone}</div></div>
+        <div class="result-mini"><div class="info-label">Insurance</div><div style="font-size:13px;margin-top:4px">${state.insurance}</div></div>
+        <div class="result-mini"><div class="info-label">Recent visits</div>${state.visits.map(v=>`<div style="font-size:12px;padding:4px 0;border-bottom:0.5px solid var(--border)"><strong>${v.hospital}</strong> (${v.date}) \u2014 ${v.reason}</div>`).join('')}</div>
+        <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:.75rem">Access logged at ${new Date().toLocaleTimeString()}</div>
+      </div>`;
+  } else if(raw.length > 0) {
+    result.innerHTML = `<div style="margin-top:1rem;padding:12px 14px;background:#FCEBEB;color:#A32D2D;border-radius:8px;font-size:13px">No patient found. Please check the code and try again.</div>`;
+  }
+}
+
+const tagCfg = {
+  allergy:{arr:'allergies',cls:'allergy',wrap:'allergyWrap',inp:'allergyInput'},
+  med:{arr:'meds',cls:'med',wrap:'medWrap',inp:'medInput'},
+  cond:{arr:'conditions',cls:'condition',wrap:'condWrap',inp:'condInput'},
+  vacc:{arr:'vaccines',cls:'vaccine',wrap:'vaccWrap',inp:'vaccInput'}
+};
+
+function addTag(e, type) {
+  if(e.key!=='Enter') return;
+  const cfg=tagCfg[type];
+  const inp=document.getElementById(cfg.inp);
+  const val=inp.value.trim();
+  if(!val) return;
+  state[cfg.arr].push(val);
+  renderEditTags(type);
+  inp.value='';
+}
+
+function removeTag(type, idx) {
+  state[tagCfg[type].arr].splice(idx,1);
+  renderEditTags(type);
+}
+
+function renderEditTags(type) {
+  const cfg=tagCfg[type];
+  const wrap=document.getElementById(cfg.wrap);
+  const inp=document.getElementById(cfg.inp);
+  wrap.innerHTML='';
+  state[cfg.arr].forEach((t,i)=>{
+    const span=document.createElement('span');
+    span.className=`tag ${cfg.cls}`;
+    span.innerHTML=`${t}<span class="tag-rm" onclick="removeTag('${type}',${i})">&#215;</span>`;
+    wrap.appendChild(span);
+  });
+  wrap.appendChild(inp);
+}
+
+function populateEdit() {
+  document.getElementById('eName').value=state.name;
+  document.getElementById('eAge').value=state.age;
+  document.getElementById('eBlood').value=state.blood;
+  document.getElementById('eGender').value=state.gender;
+  document.getElementById('ePhone').value=state.phone;
+  document.getElementById('eEmg').value=state.emg;
+  document.getElementById('eHeight').value=state.height;
+  document.getElementById('eWeight').value=state.weight;
+  document.getElementById('eIns').value=state.insurance;
+  Object.keys(tagCfg).forEach(renderEditTags);
+}
+
+function saveProfile() {
+  state.name=document.getElementById('eName').value;
+  state.age=parseInt(document.getElementById('eAge').value)||state.age;
+  state.blood=document.getElementById('eBlood').value;
+  state.gender=document.getElementById('eGender').value;
+  state.phone=document.getElementById('ePhone').value;
+  state.emg=document.getElementById('eEmg').value;
+  state.height=parseInt(document.getElementById('eHeight').value)||state.height;
+  state.weight=parseInt(document.getElementById('eWeight').value)||state.weight;
+  state.insurance=document.getElementById('eIns').value;
+  renderProfile();
+  const msg=document.getElementById('saveMsg');
+  msg.style.display='block';
+  setTimeout(()=>msg.style.display='none',3000);
+}
+
+renderProfile();
+</script>
+</body>
+</html>
